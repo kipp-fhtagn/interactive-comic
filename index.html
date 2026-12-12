@@ -353,6 +353,12 @@ h1{color:#000}h1 span{margin-top:0}h1 strong{color:#d90000;filter:none}
  transition:translate .8s cubic-bezier(.22,.61,.36,1),opacity 1.3s ease-in-out;
 }
 .emir-intro{transform:translateX(-50%) translate(var(--caption-x,0px),calc(var(--caption-y,0px) + var(--lettering-drift,0px)))}
+@media(max-width:760px){
+ .emir-intro,.emir-second,.tumama-caption,.wounded-caption,.parents-caption,.sanad-heading,.sanad-code,.portrait-speech,.dialogue{
+  --lettering-drift:0px !important;
+  transition:none;
+ }
+}
 @media(prefers-reduced-motion:reduce){
  .emir-second,.tumama-caption,.wounded-caption,.parents-caption,.sanad-heading,.sanad-code,.portrait-speech,.dialogue{translate:none;transition:none}
  .emir-intro{transform:translateX(-50%);transition:none}
@@ -544,6 +550,10 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
     const scene = document.querySelector('.scene');
     const boy = document.querySelector('.boy');
     let scheduled = false;
+    let letteringDirty = true;
+    let letteringViewport = '';
+    let dialogueMetrics;
+    let titleMetrics;
     function render() {
       scrollCue.hidden = window.scrollY > 24;
       const mobile = window.innerWidth <= 760;
@@ -576,13 +586,17 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       // Leave the opening headline clear, including on shallow viewports.
       const titleWidth = mobile ? viewportWidth * .92 : rect.width * .79;
       const baseTitleSize = mobile ? viewportWidth * .086 : width * .072;
-      const longestTitleLine = Math.max(...[...title.querySelectorAll('h1 > span')].map(line => {
-        const range = document.createRange();
-        range.selectNodeContents(line);
-        return range.getBoundingClientRect().width;
-      }));
-      const currentTitleSize = parseFloat(getComputedStyle(title.querySelector('h1')).fontSize);
-      const titleSize = Math.min(baseTitleSize, currentTitleSize * titleWidth / Math.max(1, longestTitleLine));
+      if(titleMetrics?.width!==titleWidth || letteringDirty){
+        const longestTitleLine = Math.max(...[...title.querySelectorAll('h1 > span')].map(line => {
+          const range = document.createRange();
+          range.selectNodeContents(line);
+          return range.getBoundingClientRect().width;
+        }));
+        const currentTitleSize = parseFloat(getComputedStyle(title.querySelector('h1')).fontSize);
+        const size = Math.min(baseTitleSize, currentTitleSize * titleWidth / Math.max(1, longestTitleLine));
+        titleMetrics={width:titleWidth,size};
+      }
+      const titleSize=titleMetrics.size;
       const headlineBottom = start + titleSize * 2.16 + Math.max(18, viewportHeight * .025);
       // Size the visible head against the headline, rather than a width-based cap.
       // The PNG has a small transparent margin above the hair.
@@ -650,13 +664,20 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       renderChildrenPlay();
       renderPanelBorders();
       renderDialogue();
-      renderLetteringParallax();
+      if(!mobile)renderLetteringParallax();
       const strokeMatrix = balloonStrokeReference.getScreenCTM();
       if(strokeMatrix){
         const strokeScale = Math.hypot(strokeMatrix.a,strokeMatrix.b);
         document.documentElement.style.setProperty('--balloon-stroke',balloonStrokeWidth*strokeScale+'px');
       }
-      syncSvgLettering();
+      const viewport = viewportWidth+'x'+viewportHeight;
+      if (!mobile || letteringDirty || letteringViewport !== viewport) {
+        syncSvgLettering(mobile);
+        letteringViewport = viewport;
+        letteringDirty = false;
+      } else {
+        fitSvgBalloons(true);
+      }
       if (revealPending) { revealPending=false; update(); }
     }
     let emirProgress = 0;
@@ -1684,9 +1705,17 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
     const balloonContours=new WeakMap();
     const sanadBalloonPath=new Path2D(document.querySelector('#sanad-ink').getAttribute('d'));
 
-    function fitSvgBalloons(){
-      svgBalloons.forEach(({texts,paths,body,svg})=>{
+    const animatedBalloons=svgBalloons.filter(({svg})=>svg.matches(
+      '.rafah-mother-reading,.rafah-pair-reading,.child-dialogue,.final-last-photo,.mahmoud-balloon,.mahmoud-pair-balloon'
+    ));
+    const fittedShapes=new WeakMap();
+    function fitSvgBalloons(animatedOnly=false, stable=false){
+      const balloons=animatedOnly?animatedBalloons:svgBalloons;
+      balloons.forEach(({texts,paths,body,svg})=>{
         const data=body.getAttribute('d');
+        const pair=svg.matches('.rafah-pair-reading');
+        const shape=pair?data+rafahPairOutlineTransform:data;
+        if(animatedOnly && fittedShapes.get(body)===shape)return;
         let contour=balloonContours.get(body);
         if(contour?.data!==data){
           const box=body.getBBox();
@@ -1726,12 +1755,12 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
         if(!body.hasAttribute('data-base-transform')){
           paths.forEach(node=>node.setAttribute('data-base-transform',node.getAttribute('transform')||''));
         }
-        const base=svg.matches('.rafah-pair-reading')?rafahPairOutlineTransform:body.dataset.baseTransform;
+        const base=pair?rafahPairOutlineTransform:body.dataset.baseTransform;
         // Read the original SVG transform without including the fit from the previous frame.
         balloonTransformProbe.setAttribute('transform',base);
         const baseMatrix=balloonTransformProbe.transform.baseVal.consolidate()?.matrix||new DOMMatrix();
         const visible=texts.filter(text=>Number(text.style.opacity||text.getAttribute('opacity')||1)>0);
-        const measures=(visible.length?visible:[texts[0]]).map(text=>{
+        const measures=(stable||animatedOnly?texts:visible.length?visible:[texts[0]]).map(text=>{
           const ink=text.getBBox();
           const cx=ink.x+ink.width/2,cy=ink.y+ink.height/2;
           return {text,cx,cy,rows:[...text.querySelectorAll('tspan')].filter(row=>row.textContent.trim()).map(row=>row.getBBox())};
@@ -1765,9 +1794,10 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
         measures.forEach(({text,cx,cy})=>{
           text.setAttribute('transform',`translate(${center.x-cx} ${center.y-cy})`);
         });
+        fittedShapes.set(body,shape);
       });
     }
-    function syncSvgLettering(){
+    function syncSvgLettering(stable){
       const referenceMatrix=lowercaseReference[0].getScreenCTM();
       if(!referenceMatrix)return;
       const referenceScale=Math.hypot(referenceMatrix.c,referenceMatrix.d);
@@ -1794,7 +1824,7 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
         });
       }
       svgLettering.forEach(({el,center})=>setLettering(el,el.querySelectorAll('tspan[y]'),center,upperLettering));
-      fitSvgBalloons();
+      fitSvgBalloons(false,stable);
       captionLettering.forEach(({group,center})=>{
         const metrics=group.matches('.caption-code')?lowerLettering:upperLettering;
         const lines=group.querySelectorAll('text');
@@ -1858,30 +1888,34 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       const separateExit=current===3;
       const shapeChange=separateExit?(change<.5?0:1):change;
       const mix=(a,b)=>a+(b-a)*shapeChange;
-      const canvas=renderDialogue.measureCanvas||(renderDialogue.measureCanvas=document.createElement('canvas'));
-      const ctx=canvas.getContext('2d');
-      ctx.font='100px CaptionCostantini';
-      const referenceScale=profiles[0][0]*fs/448;
-      const fontSize=portraitReferenceWidth*referenceScale*100/Math.max(...portraitReferenceLines.map(line=>ctx.measureText(line).width));
-      const lineHeight=50*referenceScale;
-      upperLettering=[fontSize,lineHeight];
-      document.documentElement.style.setProperty('--story-upper-size',fontSize+'px');
-      document.documentElement.style.setProperty('--story-upper-leading',lineHeight+'px');
-
       const labels=boxes.map(box=>box.querySelector('p'));
-      const lettering=labels.map(label=>{
-        const lines=[...label.childNodes].map(node=>node.nodeName==='BR'?'\n':node.textContent).join('').split('\n');
-        ctx.font=fontSize+'px CaptionCostantini';
-        const first=ctx.measureText(lines[0]);
-        const last=ctx.measureText(lines.at(-1));
-        const ascent=first.fontBoundingBoxAscent||fontSize*.8;
-        const descent=first.fontBoundingBoxDescent||fontSize*.2;
-        return {
-          width:Math.max(...lines.map(line=>ctx.measureText(line).width)),
-          height:(lines.length-1)*lineHeight+first.actualBoundingBoxAscent+last.actualBoundingBoxDescent,
-          top:(lineHeight-ascent-descent)/2+ascent-first.actualBoundingBoxAscent
-        };
-      });
+      if(dialogueMetrics?.fs!==fs || letteringDirty){
+        const canvas=renderDialogue.measureCanvas||(renderDialogue.measureCanvas=document.createElement('canvas'));
+        const ctx=canvas.getContext('2d');
+        ctx.font='100px CaptionCostantini';
+        const referenceScale=profiles[0][0]*fs/448;
+        const fontSize=portraitReferenceWidth*referenceScale*100/Math.max(...portraitReferenceLines.map(line=>ctx.measureText(line).width));
+        const lineHeight=50*referenceScale;
+        upperLettering=[fontSize,lineHeight];
+        document.documentElement.style.setProperty('--story-upper-size',fontSize+'px');
+        document.documentElement.style.setProperty('--story-upper-leading',lineHeight+'px');
+
+        const lettering=labels.map(label=>{
+          const lines=[...label.childNodes].map(node=>node.nodeName==='BR'?'\n':node.textContent).join('').split('\n');
+          ctx.font=fontSize+'px CaptionCostantini';
+          const first=ctx.measureText(lines[0]);
+          const last=ctx.measureText(lines.at(-1));
+          const ascent=first.fontBoundingBoxAscent||fontSize*.8;
+          const descent=first.fontBoundingBoxDescent||fontSize*.2;
+          return {
+            width:Math.max(...lines.map(line=>ctx.measureText(line).width)),
+            height:(lines.length-1)*lineHeight+first.actualBoundingBoxAscent+last.actualBoundingBoxDescent,
+            top:(lineHeight-ascent-descent)/2+ascent-first.actualBoundingBoxAscent
+          };
+        });
+        dialogueMetrics={fs,lettering};
+      }
+      const {lettering}=dialogueMetrics;
       const bw=Math.max(mix(profiles[current][0],profiles[next][0])*fs,
         Math.max(lettering[current].width,lettering[next].width)*1.32);
       const bh=Math.max(mix(profiles[current][1],profiles[next][1])*fs,
@@ -2207,6 +2241,7 @@ function localizeNarration(lang,idx){
 let active='en';
 function select(lang){
  active=lang;const idx=langs.indexOf(lang)-1;
+ letteringDirty=true;
  localizeCover(lang);
  localizeNarration(lang,idx);
  records.forEach(({el,html,english,original,label},i)=>{
