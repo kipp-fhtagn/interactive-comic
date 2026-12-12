@@ -322,6 +322,7 @@
 .sanad-code .font-text{opacity:0}
 @media(max-width:760px){
  .sanad-background{object-fit:cover}
+ .sanad-stage{height:100dvh}
  .sanad-code{left:23%;width:71%}
  .sanad-code > g[mask]{mask:none}
 }
@@ -465,6 +466,14 @@ p.story-lowercase{font-size:var(--story-lower-size);line-height:var(--story-lowe
 p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-upper-leading)}
 .sanad-code #sanad-ink,.speaker-tail .morph-body,.dialogue svg path,.rubble-speech path,.rescue-speech path,.aid-speech path,.hospital-speech path,.too-much path,.naji-art path[fill="white"]:not([data-channel]),.rafah-testimony path,.rafah-reading path,.child-dialogue path,.final-mother-intuition path,.final-marmar-gone path,.final-last-photo path,.playground-caption path,.playground-neighborhood path,.mahmoud-balloon path,.mahmoud-pair-balloon path,.bombed-two-caption path,.surgery-wait-balloon path,.football-hands-balloon path,.football-balance-balloon path,.tablet-caption path,.drink-water-balloon path,.pilot-balloon path{vector-effect:non-scaling-stroke;stroke-width:var(--balloon-stroke)}
 .pony-caption{border-width:var(--balloon-stroke)}
+@media(max-width:760px) and (orientation:portrait){
+ :is(.cover-stage,.emir-stage,.parents-stage,.portraits-stage,.amputated-stage,
+ .bombed-stage,.rescuers-stage,.hospital-stage,.focus-stage,.skyline-stage,
+ .rafah-stage,.gaza-final-stage,.gaza-playground-stage,.children-nine-stage,
+ .children-ten-panel,.bombed-two-stage,.after-bombs-stage,.children-play-stage){
+  height:100dvh;
+ }
+}
 </style>
 </head>
 <body>
@@ -488,7 +497,7 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
         <figure class="emir-second" aria-hidden="true"><svg class="caption-code" data-source-width="1022" viewBox="0 0 1022 1166" role="img" aria-label="Thanks to an agreement between Israel, Hamas, Egypt, and Qatar, the wounded were able to leave Gaza and were transferred to Qatar on military flights." xmlns="http://www.w3.org/2000/svg"><rect x="97" y="115" width="825" height="903" fill="white" stroke="black" stroke-width="5.931"/><g font-family="SanadCostantini" fill="black"><text x="149" y="217" font-size="86">Thanks to an</text><text x="148" y="309" font-size="86">agreement between</text><text x="148" y="401" font-size="86">Israel, Hamas, Egypt,</text><text x="148" y="493" font-size="86">and Qatar, the</text><text x="148" y="585" font-size="86">wounded were able</text><text x="152" y="677" font-size="86">to leave Gaza and</text><text x="148" y="769" font-size="86">were transferred</text><text x="152" y="861" font-size="86">to Qatar on</text><text x="148" y="953" font-size="86">military flights.</text></g></svg></figure>
         <div class="emir-panel"><picture class="responsive-art"><source media="(max-width: 760px)" data-comic-srcset="emir_of_qatar_v1-mobile.jpg"><img data-comic-src="emir_of_qatar_v1.png" alt="The Emir of Qatar surrounded by buildings, revealed from a close-up of his eyes and nose."></picture></div>
         <figure class="tumama-caption" aria-hidden="true"><svg class="caption-code" data-source-width="945" viewBox="0 0 945 605" role="img" aria-label="They live in the Thumama complex, originally built for the 2022 World Cup." xmlns="http://www.w3.org/2000/svg"><rect x="73" y="85" width="816" height="442" fill="white" stroke="black" stroke-width="6.000"/><g font-family="SanadCostantini" fill="black"><text x="108" y="195" font-size="87">They live in the</text><text x="108" y="287" font-size="87">Thumama complex,</text><text x="107" y="379" font-size="87">originally built for</text><text x="111" y="471" font-size="87">the 2022 World Cup.</text></g></svg></figure>
-        <picture class="responsive-art"><source media="(max-width: 760px)" data-comic-srcset="qatar_streets_optimized-mobile.jpg"><img loading="lazy" class="qatar-streets" decoding="async" data-comic-src="qatar_streets_optimized.webp" width="6400" height="8833" alt="Cars in the foreground beneath signs for Hamad and Doha international airports."></picture>
+        <picture class="responsive-art"><source media="(max-width: 760px)" data-comic-srcset="qatar_streets_optimized-mobile.png"><img loading="lazy" class="qatar-streets" decoding="async" data-comic-src="qatar_streets_optimized.webp" width="6400" height="8833" alt="Cars in the foreground beneath signs for Hamad and Doha international airports."></picture>
       </div></div>
       <div class="emir-outro"><figure class="wounded-caption"><svg class="caption-code" data-source-width="1921" viewBox="0 0 1921 520" role="img" aria-label="In seven months, approximately 1,700 wounded individuals have been evacuated, including 400 children with limb amputations." xmlns="http://www.w3.org/2000/svg"><rect x="51" y="78" width="1804" height="345" fill="white" stroke="black" stroke-width="5.724"/><g font-family="SanadCostantini" fill="black"><text x="111" y="178" font-size="83">In seven months, approximately 1,700 wounded</text><text x="119" y="270" font-size="83">individuals have been evacuated, including 400</text><text x="111" y="362" font-size="83">children with limb amputations.</text></g></svg></figure></div>
     </section>
