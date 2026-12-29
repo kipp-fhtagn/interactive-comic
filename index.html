@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Keep the mobile comic at its fitted scale during two-finger gestures.
+    if (matchMedia('(max-width: 760px) and (pointer: coarse)').matches) {
+      document.querySelector('meta[name="viewport"]').content =
+        'width=device-width, initial-scale=1, maximum-scale=1';
+    }
+  </script>
   <title>The mutilated fates of Gaza</title>
   <meta name="description" content="The mutilated fates of Gaza — a scrolling visual narrative.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d90000' d='M0 0h32v32H0z'/%3E%3Cpath fill='white' d='M7 7h18v5H12v8h8v-3h-4v-4h9v12H7z'/%3E%3C/svg%3E">
@@ -11,6 +18,10 @@
     html { background: #fff; color: #000; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     body { margin: 0; overflow-x: clip; }
     main { isolation: isolate; }
+    @media (max-width: 760px) {
+      html { overscroll-behavior-x: none; }
+      main { width: 100%; touch-action: pan-y; }
+    }
     .cover-track { height: 200vh; height: 200svh; position: relative; }
     .cover-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; isolation: isolate; background: #fff; }
     .cover-stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #000; z-index: 40; pointer-events: none; }
@@ -84,10 +95,12 @@
     .qatar-streets { position: absolute; z-index: 4; top: 0; left: 0; width: 100%; height: auto; transform: translateY(100svh); will-change: transform; pointer-events: none; }
     .emir-second { position: absolute; z-index: 3; top: 44%; left: 3.5%; width: min(34vw, 58svh); margin: 0; transform: translateY(-50%); opacity: 0; transition: opacity 1.3s ease-in-out; pointer-events: none; }
     .emir-second img { display: block; width: 100%; height: auto; clip-path: inset(9.5% 9.3% 12.2% 9.1%); }
-    @media (max-width: 760px) { .emir-second { left: -3%; width: min(92vw, 65svh); } }
+    @media (max-width: 760px) { .emir-second { top: 37%; left: 2%; width: min(92vw, 65svh); } }
     @media (prefers-reduced-motion: reduce) { .emir-intro { transition: none; transform: translateX(-50%); } }
     @media (max-width: 760px) {
-      .emir-intro { top: 2svh; width: 100vw; }
+      .emir-stage { width: var(--comic-mobile-width, 100%); margin-inline: 0; }
+      .emir-intro { top: 2svh; left: 0; right: 0; margin-inline: auto; translate: none; }
+      .emir-stage .emir-intro { transform: none; }
       .emir-panel { top: 21svh; height: 74svh; }
       .emir-track { height: 560svh; }
     }
@@ -170,6 +183,9 @@
 .skyline-stage .woman-rise img {display:block;width:100%;height:auto;object-fit:initial;}
 
 .comic-frame::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:1;box-sizing:border-box;border-style:solid;border-color:#000;border-width:var(--edge-top,0px) var(--edge-right,0px) var(--edge-bottom,0px) var(--edge-left,0px);}
+@media (max-width: 760px) {
+  .emir-panel.comic-frame::after { border-width: var(--emir-edge, 5px); }
+}
 
 /* Keep frame strokes inside the artwork's own stacking context. */
 .emir-panel,.parents-panel,.portrait-panel {isolation:isolate;z-index:0;}
@@ -467,7 +483,8 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
 .sanad-code #sanad-ink,.speaker-tail .morph-body,.dialogue svg path,.rubble-speech path,.rescue-speech path,.aid-speech path,.hospital-speech path,.too-much path,.naji-art path[fill="white"]:not([data-channel]),.rafah-testimony path,.rafah-reading path,.child-dialogue path,.final-mother-intuition path,.final-marmar-gone path,.final-last-photo path,.playground-caption path,.playground-neighborhood path,.mahmoud-balloon path,.mahmoud-pair-balloon path,.bombed-two-caption path,.surgery-wait-balloon path,.football-hands-balloon path,.football-balance-balloon path,.tablet-caption path,.drink-water-balloon path,.pilot-balloon path{vector-effect:non-scaling-stroke;stroke-width:var(--balloon-stroke)}
 .pony-caption{border-width:var(--balloon-stroke)}
 @media(max-width:760px) and (orientation:portrait){
- :is(.cover-stage,.emir-stage,.parents-stage,.portraits-stage,.amputated-stage,
+ .cover-stage { height: 100lvh; }
+ :is(.emir-stage,.parents-stage,.portraits-stage,.amputated-stage,
  .bombed-stage,.rescuers-stage,.hospital-stage,.focus-stage,.skyline-stage,
  .rafah-stage,.gaza-final-stage,.gaza-playground-stage,.children-nine-stage,
  .children-ten-panel,.bombed-two-stage,.after-bombs-stage,.children-play-stage){
@@ -590,6 +607,13 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       scrollCue.hidden = window.scrollY > 24;
       const mobile = window.innerWidth <= 760;
       const viewportWidth = window.innerWidth;
+      if (mobile) {
+        const {left} = coverStage.getBoundingClientRect();
+        const root = document.documentElement;
+        root.style.setProperty('--comic-mobile-width', viewportWidth + 'px');
+        root.style.setProperty('--comic-mobile-center', (left + viewportWidth / 2) + 'px');
+        root.style.setProperty('--comic-mobile-right', (left + viewportWidth) + 'px');
+      }
       const viewportHeight = scene.clientHeight;
       // Mobile has its own crop; the title and portrait use independent sizing.
       const mobileSceneWidth = Math.max(viewportWidth * 2, viewportHeight * 1.35);
@@ -600,7 +624,7 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       const height = frame.offsetHeight;
       const rect = { width, height, left: mobile ? -(width - viewportWidth) * .38 : (viewportWidth - width) / 2, top: viewportHeight - height };
       const originalStart = viewportHeight * (mobile ? .045 : .02);
-      const start = originalStart + (mobile ? 28 : 48);
+      const start = mobile ? Math.max(originalStart + 28, 62) : originalStart + 48;
       const end = mobile ? start : Math.max(originalStart, rect.top + rect.height * .065);
       const distance = coverTrack.offsetHeight - coverStage.clientHeight;
       // Zoom finishes at 90% of the scenery arrival; scrolling ends with the cover.
@@ -643,19 +667,25 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       const mobileHeadroom = Math.max(80, viewportHeight - start - title.offsetHeight - 18);
       const hairline = mobile ? start + titleSize * 2.16 + 28 : start + titleSize * .30;
       const initialScale = Math.max(.2, (viewportHeight - hairline) / (boyHeight * .973));
+      const mobileTitleBottom = start + title.offsetHeight;
+      const portraitImageHeight = boyWidth * 1958 / 3840;
+      const mobileStartScale = Math.min(initialScale, Math.max(0, (viewportHeight - mobileTitleBottom - 40) / portraitImageHeight));
       const originalScale = mobile ? Math.min((mobileHeadroom + 100) / (boyHeight * .973), viewportWidth * .92 / (boyWidth * .35)) : Math.max(.2, (viewportHeight - headlineBottom + 100) / (boyHeight * .973));
       // Keep the hairline above the reference limit throughout the zoom.
       const lowestHairline = viewportHeight * (mobile ? .38 : .28);
       const minimumBoyScale = (viewportHeight - lowestHairline) / (boyHeight * .973);
       const finalScale = Math.min(initialScale, Math.max(minimumBoyScale, initialScale * .94));
+      const currentBoyScale = mobile
+        ? mobileStartScale + (Math.max(initialScale, mobileStartScale * 1.15) - mobileStartScale) * boyProgress
+        : initialScale + (finalScale - initialScale) * boyProgress;
       boy.style.bottom = '0px';
       boy.style.transformOrigin = mobile ? '42.5% 100%' : '42% 100%';
       boy.style.left = (mobile ? viewportWidth * .5 - boyWidth * .425 : rect.left - width * .12) + 'px';
       boy.style.width = boyWidth + 'px';
       boy.style.height = boyHeight + 'px';
-      boy.style.transform = `scale(${initialScale + (finalScale - initialScale) * boyProgress})`;
+      boy.style.transform = `scale(${currentBoyScale})`;
       // The complete drawing starts below the viewport and rises with scroll.
-      const sceneOffset = window.innerHeight - rect.top + 24;
+      const sceneOffset = (mobile ? viewportHeight : window.innerHeight) - rect.top + 24;
       // Reveal the complete scenery early, then hold it alongside the boy.
       // Keep the heading visible in its original white reading area.
       const titleBottom = start + titleDescent + title.querySelector('h1').offsetHeight;
@@ -670,18 +700,23 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       frame.style.transform = mobile ? `scale(${sceneryScale})` : '';
       // Fade only as the approaching smoke reaches the supporting copy.
       const smokeTop = viewportHeight - height * sceneryScale + sceneryOffset;
-      title.querySelector('h1').style.opacity = '1';
+      const portraitTop = viewportHeight - portraitImageHeight * currentBoyScale;
+      const titleClearance = Math.max(0, Math.min(1, (portraitTop - mobileTitleBottom - 10) / 30));
+      const titleOpacity = mobile ? titleClearance * titleClearance * (3 - 2 * titleClearance) : 1;
+      const heading = title.querySelector('h1');
+      heading.style.opacity = titleOpacity;
+      heading.style.visibility = titleOpacity === 0 ? 'hidden' : 'visible';
       const copyBottom = introCopy.getBoundingClientRect().bottom - coverStage.getBoundingClientRect().top;
       const gap = smokeTop - copyBottom;
-      const currentBoyScale = initialScale + (finalScale - initialScale) * boyProgress;
       const headGap = viewportHeight - boyHeight * currentBoyScale * .973 - copyBottom;
       const openingHeadGap = viewportHeight - boyHeight * initialScale * .973 - copyBottom;
       // Finish fading with clearance before either the head or smoke reaches the copy.
       const headFade = Math.max(0, Math.min(1, (openingHeadGap - headGap) / Math.max(1, openingHeadGap - 8)));
       const smokeFade = Math.max(0, Math.min(1, (140 - gap) / 116));
       const fade = Math.max(smokeFade, Math.max(0, Math.min(1, progress / .28)));
-      introCopy.style.opacity = 1 - fade * fade * (3 - 2 * fade);
-      introCopy.style.visibility = fade >= 1 ? 'hidden' : 'visible';
+      const copyOpacity = titleOpacity * (1 - fade * fade * (3 - 2 * fade));
+      introCopy.style.opacity = copyOpacity;
+      introCopy.style.visibility = copyOpacity === 0 ? 'hidden' : 'visible';
       renderEmir(mobile);
       // Do not reflow lettering when the browser toolbar changes only the visible height.
       const viewport = mobile ? String(viewportWidth) : viewportWidth+'x'+viewportHeight;
@@ -746,49 +781,74 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       const captionProgress = Math.max(0, Math.min(1, (p - .04) / .72));
       const captionEase = captionProgress * captionProgress * (3 - 2 * captionProgress);
       const caption = emirStage.querySelector(".emir-intro");
-      const textScale = Math.min(.42, innerWidth * .94 / 1921);
-      document.querySelectorAll(".emir-intro, .emir-second, .tumama-caption, .wounded-caption, .parents-caption").forEach(box => { const image = box.querySelector(".caption-code"); if (image) box.style.width = Number(image.dataset.sourceWidth) * textScale + "px"; });
-      const captionWidth = 1584 * textScale;
+      const layoutWidth = innerWidth;
+      const textScale = Math.min(.42, layoutWidth * .94 / 1921);
+      document.querySelectorAll(".emir-second, .tumama-caption, .wounded-caption, .parents-caption").forEach(box => {
+        const image = box.querySelector(".caption-code");
+        const originalWidth = Number(image.dataset.sourceWidth) * textScale;
+        const viewBox = image.viewBox.baseVal;
+        const boxWidth = mobile
+          ? Math.min(originalWidth * 1.25, layoutWidth * .96, emirStage.clientHeight * .74 * viewBox.width / viewBox.height)
+          : originalWidth;
+        box.style.width = boxWidth + "px";
+      });
+      const captionWidth = mobile ? layoutWidth * .96 : 1584 * textScale;
       caption.style.width = captionWidth + "px";
       // Account for the white inset already present in the caption PNG.
-      const captionLeft = (innerWidth - captionWidth) / 2 + captionWidth * .044;
-      const leftMargin = mobile ? innerWidth * .044 : innerWidth * .035;
+      const captionLeft = (layoutWidth - captionWidth) / 2 + captionWidth * (mobile ? 75 / 1584 : .044);
+      const leftMargin = mobile ? layoutWidth * .044 : innerWidth * .035;
       emirStage.style.setProperty("--caption-slide", (leftMargin - captionLeft) * captionEase + "px");
-      const eased = easyRange(p, .14, .78);
+      const eased = easyRange(p, mobile ? .07 : .14, mobile ? .87 : .78);
       const opening = reducedMotion.matches ? 1 : eased;
       const stageHeight = emirStage.clientHeight;
       const captionHeight = caption.clientHeight;
       // Restore the initial framed shot, then open it earlier in the scroll.
-      const panelTop = stageHeight * (mobile ? .36 : .37) * (1 - opening);
-      const initialHeight = Math.min(stageHeight * .46, emirStage.clientWidth * .84 / 1.85);
+      const introTop = stageHeight * (.065 - .03 * captionEase) - captionHeight * .116;
+      const introFade = mobile ? easyRange(opening, .60, .65) : easyRange(p, .82, .94);
+      // Interpolate all four edges from the opening rectangle to the screen.
+      const introSvg = caption.querySelector('svg');
+      const introBox = introSvg.querySelector('rect');
+      const introBottom = (Number(introBox.getAttribute('y')) + Number(introBox.getAttribute('height')))
+        * captionHeight / introSvg.viewBox.baseVal.height;
+      const mobileStartTop = Math.max(stageHeight * .36, introTop + introBottom + 10);
+      const panelTop = (mobile ? mobileStartTop : stageHeight * .37) * (1 - opening);
+      const initialHeight = Math.min(stageHeight * .46, (mobile ? layoutWidth : emirStage.clientWidth) * .84 / 1.85);
       const panelHeight = initialHeight + (stageHeight - initialHeight) * opening;
-      const panelInset = emirStage.clientWidth * .08 * (1 - opening);
-      panelWidth = emirStage.clientWidth - panelInset * 2;
+      const stageWidth = mobile ? layoutWidth : emirStage.clientWidth;
+      const panelInset = stageWidth * .08 * (1 - opening);
+      panelWidth = stageWidth - panelInset * 2;
       emirPanel.style.left = panelInset + "px";
       emirPanel.style.width = panelWidth + "px";
-      caption.style.top = (stageHeight * (.065 - .03 * captionEase) - captionHeight * .116) + "px";
+      caption.style.top = introTop + "px";
       emirPanel.style.top = panelTop + "px";
+      if (mobile) emirPanel.style.setProperty("--emir-edge", (5 * (1 - easyRange(opening, .97, 1))) + "px");
       // Continue the credits band behind the overlapping caption up to the artwork.
       emirStage.style.background = "white";
       emirPanel.style.height = panelHeight + "px";
       const sourceWidth = emirImage.naturalWidth || 4998;
       const sourceHeight = emirImage.naturalHeight || 6894;
-      const fit = Math.max(panelWidth / sourceWidth, panelHeight / sourceHeight) * (mobile ? 1.65 : 1);
-      const zoom = Math.exp(Math.log(mobile ? 6 : 3.2) * (1 - eased));
+      const fit = mobile
+        ? 1.65 * (Math.max(stageWidth * .84 / sourceWidth, initialHeight / sourceHeight) * (1 - opening)
+          + Math.max(stageWidth / sourceWidth, stageHeight / sourceHeight) * opening)
+        : Math.max(panelWidth / sourceWidth, panelHeight / sourceHeight);
+      const openingZoom = mobile ? 4.5 : 3.2;
+      const zoom = Math.exp(Math.log(openingZoom) * (1 - eased));
       const scale = fit * (reducedMotion.matches ? 1 : zoom);
       // Reframe as the visible area expands, keeping the eyes in the panel.
-      const reframe = reducedMotion.matches ? 1 : (1 / zoom - 1 / (mobile ? 6 : 3.2)) / (1 - 1 / (mobile ? 6 : 3.2));
+      const reframe = reducedMotion.matches ? 1 : (1 / zoom - 1 / openingZoom) / (1 - 1 / openingZoom);
       const focusX = .538 + (.5 - .538) * reframe;
       const focusY = .17 + ((mobile ? .5 : .31) - .17) * reframe;
       const x = Math.max(panelWidth - sourceWidth * scale, Math.min(0, panelWidth / 2 - focusX * sourceWidth * scale));
       const zoomY = Math.max(panelHeight - sourceHeight * scale, Math.min(0, panelHeight / 2 - focusY * sourceHeight * scale));
       const y = zoomY + (panelHeight - sourceHeight * scale - zoomY) * panEase;
-      caption.style.opacity = 1 - easyRange(p,.82,.94);
-      caption.setAttribute("aria-hidden", String(p >= .94));
+      caption.style.opacity = 1 - introFade;
+      caption.setAttribute("aria-hidden", String(introFade >= 1));
       const second = emirStage.querySelector(".emir-second");
       const faceHasLeft = p >= .96 && y + sourceHeight * .32 * scale <= stageHeight*.14;
-      second.style.opacity = faceHasLeft && streetProgress < .13 ? "1" : "0";
-      second.setAttribute("aria-hidden", String(!faceHasLeft || streetProgress >= .13));
+      const secondOpacity = streetProgress >= .13 ? 0
+        : mobile ? easyRange(opening, .73, .81) : Number(faceHasLeft);
+      second.style.opacity = String(secondOpacity);
+      second.setAttribute("aria-hidden", String(secondOpacity === 0));
       const streets = emirStage.querySelector('.qatar-streets');
       const streetWidth = mobile ? Math.max(panelWidth, stageHeight * .73) : panelWidth;
       const streetHeight = streetWidth * 8833 / 6400;
@@ -1861,11 +1921,61 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
         fittedShapes.set(body,shape);
       });
     }
+    const mobileCaptionLayouts = new WeakMap();
+    function layoutMobileCaption(svg, rect, size, leading) {
+      let layout = mobileCaptionLayouts.get(svg);
+      if (!layout) {
+        const original = svg.querySelector('text').parentNode;
+        const copy = original.cloneNode(false);
+        svg.append(copy);
+        layout = {original, copy, viewBox:svg.getAttribute('viewBox'), height:rect.getAttribute('height')};
+        mobileCaptionLayouts.set(svg, layout);
+      }
+      const {original, copy} = layout;
+      original.style.display = 'none';
+      copy.style.removeProperty('display');
+      const viewBox = svg.viewBox.baseVal;
+      const scale = svg.clientWidth / viewBox.width;
+      const box = rect.getBBox();
+      const fontSize = size / scale;
+      const lineStep = leading / scale;
+      balloonCanvas.font = fontSize + 'px SanadCostantini';
+      const words = svg.getAttribute('aria-label').trim().split(/\s+/);
+      const maxWidth = box.width - 22 / scale;
+      // Minimize raggedness while preferring at least two words on each line.
+      const best = Array(words.length + 1);
+      best[words.length] = {cost:0, lines:[]};
+      for (let start = words.length - 1; start >= 0; start--) {
+        for (let end = start + 1; end <= words.length; end++) {
+          const line = words.slice(start, end).join(' ');
+          const width = balloonCanvas.measureText(line).width;
+          if (width > maxWidth && end > start + 1) break;
+          const cost = ((maxWidth - width) / maxWidth) ** 2 + (end === start + 1 ? 100 : 0) + best[end].cost;
+          if (!best[start] || cost < best[start].cost) best[start] = {cost, lines:[line, ...best[end].lines]};
+        }
+      }
+      copy.removeAttribute('transform');
+      copy.replaceChildren(...best[0].lines.map((line, index) => {
+        const text = document.createElementNS(svg.namespaceURI, 'text');
+        text.textContent = line;
+        text.style.fontSize = fontSize + 'px';
+        text.setAttribute('x', box.x + box.width / 2);
+        text.setAttribute('y', box.y + index * lineStep);
+        text.setAttribute('text-anchor', 'middle');
+        return text;
+      }));
+      const ink = copy.getBBox();
+      const height = ink.height + 22 / scale;
+      rect.setAttribute('height', height);
+      svg.setAttribute('viewBox', `0 0 ${viewBox.width} ${box.y * 2 + height}`);
+      copy.setAttribute('transform', `translate(0 ${box.y + 11 / scale - ink.y})`);
+    }
+
     function syncSvgLettering(stable){
       const referenceMatrix=lowercaseReference[0].getScreenCTM();
       if(!referenceMatrix)return;
       const referenceScale=stable
-        ? lowercaseReference[0].ownerSVGElement.clientWidth/1584
+        ? Math.min(.42, innerWidth * .94 / 1921)
         : Math.hypot(referenceMatrix.c,referenceMatrix.d);
       const lowerSize=stable?Math.max(14,Math.min(22,lowerFont*referenceScale)):lowerFont*referenceScale;
       const lowerLettering=[lowerSize,stable?lowerSize*1.22:lowerStep*referenceScale];
@@ -1893,9 +2003,20 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
       svgLettering.forEach(({el,center})=>setLettering(el,el.querySelectorAll('tspan[y]'),center,upperLettering));
       fitSvgBalloons(false,stable);
       captionLettering.forEach(({group,center})=>{
-        const metrics=group.matches('.caption-code')?lowerLettering:upperLettering;
-        const lines=group.querySelectorAll('text');
         const rect=group.matches('.caption-code')?group.querySelector('rect'):null;
+        if(stable && rect){
+          if(group.clientWidth) layoutMobileCaption(group, rect, lowerLettering[0] * 1.25, lowerLettering[1] * 1.25);
+          return;
+        }
+        const mobileLayout=mobileCaptionLayouts.get(group);
+        if(mobileLayout){
+          mobileLayout.copy.style.display='none';
+          mobileLayout.original.style.removeProperty('display');
+          group.setAttribute('viewBox',mobileLayout.viewBox);
+          rect.setAttribute('height',mobileLayout.height);
+        }
+        const metrics=rect?lowerLettering:upperLettering;
+        const lines=group.querySelectorAll('text');
         const lettering=lines[0].parentNode;
         if(rect)lettering.removeAttribute('transform');
         setLettering(group,lines,center,metrics,true);
@@ -2190,9 +2311,48 @@ p.story-uppercase{font-size:var(--story-upper-size);line-height:var(--story-uppe
 #comic-language button[aria-pressed=true]{color:#ff681b}#comic-language button:focus-visible{outline:2px solid white;outline-offset:-3px}
 @media(max-width:700px){#work-scene-link{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}}
 @media(max-width:760px){
- #comic-language{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:0 2px;font-size:12px}
+ #comic-language{top:max(6px,env(safe-area-inset-top));left:var(--comic-mobile-center, 50vw);right:auto;width:max-content;max-width:calc(100vw - 16px);transform:translateX(-50%);padding:0 2px;font-size:12px}
  #comic-language button{min-width:36px;min-height:44px;padding:0 3px;letter-spacing:.04em}
- #work-back-top{width:44px;height:44px;justify-content:center;padding:0;font-size:0}
+ #work-navigation{display:none}
+}
+#comic-language .language-options{display:contents}
+#comic-language .language-toggle{display:none}
+@media(max-width:760px){
+ #comic-language{
+  width:min(224px, calc(100vw - 16px));height:46px;padding:0;
+  transition:left .25s ease, width .25s ease, transform .25s ease;
+ }
+ #comic-language:not(.is-compact){overflow:hidden}
+ #comic-language .language-options{
+  display:flex;align-items:center;justify-content:center;width:100%;
+ }
+ #comic-language.is-compact{
+  left:calc(var(--comic-mobile-right, 100vw) - max(8px, env(safe-area-inset-right)));
+  transform:translateX(-100%);width:46px;
+ }
+ #comic-language.is-compact .language-toggle{
+  display:grid;place-content:center;justify-items:center;gap:4px;
+  width:44px;height:44px;color:#ff681b;
+ }
+ #comic-language .language-chevron{
+  width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;
+  transform:rotate(45deg);
+ }
+ #comic-language.is-compact .language-options{
+  position:absolute;top:100%;right:-1px;width:46px;
+  display:flex;flex-direction:column;align-items:stretch;
+  background:#191919;border:1px solid #888;border-top:0;
+  visibility:hidden;opacity:0;pointer-events:none;
+  transform:scaleY(.9);transform-origin:top;
+  transition:transform .18s ease, opacity .18s ease, visibility .18s;
+ }
+ #comic-language.is-compact .language-options > span{display:none}
+ #comic-language.is-compact.is-open .language-options{
+  visibility:visible;opacity:1;pointer-events:auto;transform:scaleY(1);
+ }
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){
+ #comic-language,#comic-language.is-compact .language-options{transition:none}
 }
 </style>
 <nav id="comic-language" aria-label="Balloon language"></nav>
@@ -2230,6 +2390,47 @@ copy.push(...[["Come rifugiati, abbiamo dovuto spostarci molte volte.", "Als Fl�
 copy.push(...[["Solo dopo mi sono accorta che la sua gamba sanguinava molto.", "Erst später bemerkte ich, dass sein Bein stark blutete.", "Ce n’est que plus tard que j’ai remarqué que sa jambe saignait abondamment.", "Solo después noté que su pierna sangraba mucho."], ["Non vedevo bene perché era buio, ma ho capito che la ferita era grave: c’era così tanto sangue che riuscivo a vedere l’osso.", "Ich konnte im Dunkeln nicht gut sehen, aber ich verstand, dass die Wunde schlimm war: Es war so viel Blut da, dass ich den Knochen sehen konnte.", "Je ne voyais pas bien dans le noir, mais j’ai compris que la blessure était grave : il y avait tant de sang que je pouvais voir l’os.", "No veía bien porque estaba oscuro, pero comprendí que la herida era grave: había tanta sangre que podía ver el hueso."], ["Allo stesso tempo cercavo disperatamente mia figlia.", "Gleichzeitig suchte ich verzweifelt nach meiner Tochter.", "En même temps, je cherchais désespérément ma fille.", "Al mismo tiempo, buscaba desesperadamente a mi hija."]]);
 const blocks=[...document.querySelectorAll('.sanad-code .font-text,.single-speech p,.dialogue-6 svg text,.dialogue-7 svg text,.jaw-white p,.rubble-speech text,.rescue-speech text,.aid-speech text,.hospital-speech text,.park-copy,.too-much text,.pony-caption,.naji-art text,.rafah-testimony text,.rafah-reading text,.rafah-thought text')];
 const nav=document.querySelector('#comic-language');
+const languageOptions=document.createElement('div');
+languageOptions.id='comic-language-options';
+languageOptions.className='language-options';
+const languageToggle=document.createElement('button');
+languageToggle.type='button';
+languageToggle.className='language-toggle';
+languageToggle.setAttribute('aria-controls',languageOptions.id);
+languageToggle.setAttribute('aria-expanded','false');
+const languageCode=document.createElement('span');
+const languageChevron=document.createElement('span');
+languageChevron.className='language-chevron';
+languageChevron.setAttribute('aria-hidden','true');
+languageToggle.append(languageCode,languageChevron);
+nav.append(languageToggle,languageOptions);
+
+function setLanguageMenu(open){
+ nav.classList.toggle('is-open',open);
+ languageToggle.setAttribute('aria-expanded',String(open));
+}
+
+const mobileLanguageMenu=matchMedia('(max-width:760px)');
+function syncLanguageMenu(){
+ const compact=mobileLanguageMenu.matches && window.scrollY>24;
+ if(nav.classList.contains('is-compact')===compact)return;
+ nav.classList.toggle('is-compact',compact);
+ setLanguageMenu(false);
+}
+languageToggle.addEventListener('click',()=>setLanguageMenu(!nav.classList.contains('is-open')));
+document.addEventListener('click',event=>{
+ if(!nav.contains(event.target))setLanguageMenu(false);
+});
+nav.addEventListener('keydown',event=>{
+ if(event.key==='Escape' && nav.classList.contains('is-open')){
+  setLanguageMenu(false);
+  languageToggle.focus();
+ }
+});
+window.addEventListener('scroll',syncLanguageMenu,{passive:true});
+mobileLanguageMenu.addEventListener('change',syncLanguageMenu);
+syncLanguageMenu();
+
 const ctx=document.createElement('canvas').getContext('2d');
 ctx.font='100px CaptionCostantini';
 const width=s=>ctx.measureText(s).width;
@@ -2387,11 +2588,15 @@ function select(lang){
  }
  });
  if(idx>=0)document.querySelector('.sanad-code').setAttribute('aria-label',copy.slice(0,2).map(r=>r[idx]).join(' '));
- nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.lang===lang)));
+ languageCode.textContent=lang.toUpperCase();
+ languageToggle.setAttribute('aria-label',names[langs.indexOf(lang)]+' · EN / IT / DE / FR / ES');
+ if(nav.classList.contains('is-open'))languageToggle.focus();
+ setLanguageMenu(false);
+ languageOptions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.lang===lang)));
  try{localStorage.setItem('comic-language',lang)}catch{}
  update();
 }
-langs.forEach((lang,i)=>{if(i){let sep=document.createElement('span');sep.textContent='/';sep.setAttribute('aria-hidden','true');nav.append(sep)}let b=document.createElement('button');b.type='button';b.lang=lang;b.textContent=lang.toUpperCase();b.setAttribute('aria-label',names[i]);b.onclick=()=>select(lang);nav.append(b)});
+langs.forEach((lang,i)=>{if(i){let sep=document.createElement('span');sep.textContent='/';sep.setAttribute('aria-hidden','true');languageOptions.append(sep)}let b=document.createElement('button');b.type='button';b.lang=lang;b.textContent=lang.toUpperCase();b.setAttribute('aria-label',names[i]);b.onclick=()=>select(lang);languageOptions.append(b)});
 try{const saved=localStorage.getItem('comic-language');if(langs.includes(saved))active=saved}catch{}
 select(active);document.fonts.ready.then(()=>select(active));
 })();
